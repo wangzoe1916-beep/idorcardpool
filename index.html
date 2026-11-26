@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>夢幻瑪卡龍・偶像卡併團排卡系統</title>
+  <style>
+    :root {
+      --bg: #fff8fb;
+      --card: #ffffff;
+      --primary: #e86b9a;
+      --primary-dark: #c94c7c;
+      --soft: #ffe6f0;
+      --text: #33272e;
+      --muted: #7b6872;
+      --border: #f2d5e1;
+      --danger: #d9485f;
+      --danger-soft: #ffe8ec;
+      --ok: #2e8b57;
+      --ok-soft: #e6f6ed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: linear-gradient(180deg, #fff3f8 0%, var(--bg) 100%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--primary-dark);
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .sync-badge {
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover { filter: brightness(0.97); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #f5b8c2;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+    main {
+      max-width: 1060px;
+      margin: 20px auto 60px;
+      padding: 0 16px;
+      display: grid;
+      gap: 20px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(232, 107, 154, 0.06);
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card-item {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fffdfd;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-item.selected {
+      border-color: var(--primary);
+      background: var(--soft);
+    }
+    .card-title { font-weight: 700; font-size: 0.98rem; }
+    .card-meta { font-size: 0.84rem; color: var(--muted); }
+    .card-price { font-weight: 700; color: var(--primary-dark); }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], input[type="password"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid #e3c4d1;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 9px 8px;
+      text-align: left;
+    }
+    th { background: #fff4f8; font-weight: 700; }
+    .queue-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .queue-chip {
+      font-size: 0.8rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--text);
+    }
+    .queue-chip.winner {
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-weight: 700;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+    .hidden { display: none !important; }
+    .empty-msg { color: var(--muted); font-size: 0.9rem; padding: 8px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>🍮 夢幻瑪卡龍・偶像卡併團排卡系統</h1>
+      <p>依喊單順序排卡・即時同步雲端試算表</p>
+    </div>
+    <div class="header-actions">
+      <span id="syncStatus" class="sync-badge">雲端：準備中</span>
+      <button class="btn-outline" onclick="refreshFromCloud()">🔄 重新同步</button>
+      <button id="adminBtn" class="btn-primary" onclick="openAdminModal()">👑 老闆後台</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button id="tabOrder" class="btn-outline tab-btn active" onclick="switchTab('order')">📝 填寫排單</button>
+      <button id="tabSummary" class="btn-outline tab-btn" onclick="switchTab('summary')">📊 排單順位＆對帳總表</button>
+      <button id="tabAdmin" class="btn-outline tab-btn hidden" onclick="switchTab('admin')">👑 老闆後台管理</button>
+    </div>
+
+    <!-- 買家填單區 -->
+    <section id="viewOrder" class="panel">
+      <h2>1. 選擇想排的卡片</h2>
+      <div id="cardsContainer" class="cards-grid"></div>
+
+      <h2>2. 填寫買家資訊</h2>
+      <div class="form-row">
+        <div>
+          <label for="buyerName">買家暱稱 / 姓名 *</label>
+          <input id="buyerName" type="text" placeholder="例如：小柔" />
+        </div>
+        <div>
+          <label for="buyerContact">聯絡方式（IG / 賣貨便 / 電話）*</label>
+          <input id="buyerContact" type="text" placeholder="例如：@zoe_card" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="submitOrder()">✅ 送出排單</button>
+    </section>
+
+    <!-- 排單順位與對帳總表 -->
+    <section id="viewSummary" class="panel hidden">
+      <h2>各卡排單順位（第一位為優先得標）</h2>
+      <div id="cardQueueContainer"></div>
+
+      <h2 style="margin-top:24px;">買家得標與金額總表</h2>
+      <div id="buyerSummaryContainer"></div>
+    </section>
+
+    <!-- 老闆後台區 -->
+    <section id="viewAdmin" class="panel hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h2 style="margin:0;">👑 全部喊單紀錄管理（可取消訂單）</h2>
+        <button class="btn-outline" onclick="logoutAdmin()">登出後台</button>
+      </div>
+      <div id="adminOrdersContainer"></div>
+
+      <h2 style="margin-top:24px;">新增卡片品項</h2>
+      <div class="form-row">
+        <div>
+          <label for="newCardCode">卡號 / 編號</label>
+          <input id="newCardCode" type="text" placeholder="例如：SSR-05" />
+        </div>
+        <div>
+          <label for="newCardName">角色 / 卡面名稱</label>
+          <input id="newCardName" type="text" placeholder="例如：向日葵特典卡" />
+        </div>
+        <div>
+          <label for="newCardPrice">單價（元）</label>
+          <input id="newCardPrice" type="number" min="0" placeholder="例如：180" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addCardItem()">➕ 新增卡片</button>
+    </section>
+  </main>
+
+  <!-- 送單完成明細視窗 -->
+  <div id="receiptModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">🎉 排單已送出！</h3>
+      <div id="receiptContent"></div>
+      <div style="margin-top:16px; text-align:right;">
+        <button class="btn-primary" onclick="closeReceiptModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 老闆登入視窗 -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 style="margin-top:0;">👑 老闆後台登入</h3>
+      <label for="adminPwdInput">請輸入後台密碼</label>
+      <input id="adminPwdInput" type="password" placeholder="輸入密碼" onkeydown="if(event.key==='Enter') verifyAdminPwd()" />
+      <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-outline" onclick="closeAdminModal()">取消</button>
+        <button class="btn-primary" onclick="verifyAdminPwd()">確認登入</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CLOUD_URL = "https://script.google.com/macros/s/AKfycbwEb8tOC5S5KjVuPi3H6LGVXcUggS60H-bd2QYPMlHoc2PRBeCpAhPplh_xlm277i1tbQ/exec";
+    const ADMIN_PASSWORD = "1916";
+    const LOCAL_KEY = "dream_macaron_state_v1";
+
+    const DEFAULT_CARDS = [
+      { id: "c1", code: "SSR-01", name: "星光舞台・主視覺卡", price: 180 },
+      { id: "c2", code: "SSR-02", name: "甜心瑪卡龍・限定閃卡", price: 160 },
+      { id: "c3", code: "SR-03", name: "下午茶約會・拍立得風", price: 110 },
+      { id: "c4", code: "R-04", name: "練習室日常・小卡", price: 70 }
+    ];
+
+    let state = {
+      cards: [...DEFAULT_CARDS],
+      orders: [] // { id, buyerName, buyerContact, cardIds: [], createdAt }
+    };
+    let selectedCardIds = new Set();
+    let isAdminLoggedIn = false;
+
+    function setSyncStatus(text, isError = false) {
+      const el = document.getElementById("syncStatus");
+      el.textContent = text;
+      el.style.background = isError ? "#ffe8ec" : "#ffe6f0";
+      el.style.color = isError ? "#c92a42" : "#c94c7c";
+    }
+
+    function saveLocal() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+    }
+
+    function loadLocal() {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.cards) && parsed.cards.length) state.cards = parsed.cards;
+        if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
+      } catch (_) {}
+    }
+
+    async function saveToCloud() {
+      saveLocal();
+      if (!CLOUD_URL || CLOUD_URL.includes("貼上你的")) {
+        setSyncStatus("雲端：未設定網址（僅本機）", true);
+        return;
+      }
+      setSyncStatus("雲端：同步中...");
+      try {
+        await fetch(CLOUD_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(state)
+        });
+        setSyncStatus("雲端：已同步");
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("雲端：同步失敗", true);
+      }
+    }
+
+    async function refreshFromCloud() {
+      if (!CLOUD_URL || CLOUD_URL.includes("貼上你的")) {
+        renderAll();
+        return;
+      }
+      setSyncStatus("雲端：讀取中...");
+      try {
+        const res = await fetch(CLOUD_URL + "?t=" + Date.now(), { cache: "no-store" });
+        const text = await res.text();
+        if (text && text.trim().startsWith("{")) {
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed.cards) && parsed.cards.length) state.cards = parsed.cards;
+          if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
+          saveLocal();
+        }
+        setSyncStatus("雲端：已同步");
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("雲端：讀取失敗（顯示本機）", true);
+      }
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      document.getElementById("viewOrder").classList.toggle("hidden", tabName !== "order");
+      document.getElementById("viewSummary").classList.toggle("hidden", tabName !== "summary");
+      document.getElementById("viewAdmin").classList.toggle("hidden", tabName !== "admin");
+
+      document.getElementById("tabOrder").classList.toggle("active", tabName === "order");
+      document.getElementById("tabSummary").classList.toggle("active", tabName === "summary");
+      document.getElementById("tabAdmin").classList.toggle("active", tabName === "admin");
+      renderAll();
+    }
+
+    function toggleSelectCard(cardId) {
+      if (selectedCardIds.has(cardId)) selectedCardIds.delete(cardId);
+      else selectedCardIds.add(cardId);
+      renderCards();
+    }
+
+    function renderCards() {
+      const box = document.getElementById("cardsContainer");
+      box.innerHTML = state.cards.map(c => {
+        const active = selectedCardIds.has(c.id);
+        const queueCount = state.orders.filter(o => o.cardIds.includes(c.id)).length;
+        return `
+          <div class="card-item ${active ? "selected" : ""}" onclick="toggleSelectCard('${c.id}')">
+            <div>
+              <div class="card-title">${escapeHtml(c.code)}・${escapeHtml(c.name)}</div>
+              <div class="card-meta">目前排單：${queueCount} 人</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="card-price">$${Number(c.price) || 0}</span>
+              <span style="font-size:0.82rem; font-weight:700; color:${active ? "#c94c7c" : "#7b6872"};">
+                ${active ? "✓ 已勾選" : "+ 勾選排單"}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function submitOrder() {
+      const buyerName = document.getElementById("buyerName").value.trim();
+      const buyerContact = document.getElementById("buyerContact").value.trim();
+      if (!buyerName) return alert("請填寫買家暱稱 / 姓名！");
+      if (!buyerContact) return alert("請填寫聯絡方式！");
+      if (selectedCardIds.size === 0) return alert("請至少勾選一張想排的卡片！");
+
+      const cardIds = Array.from(selectedCardIds);
+      const newOrder = {
+        id: "ord_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        buyerName,
+        buyerContact,
+        cardIds,
+        createdAt: new Date().toLocaleString("zh-TW", { hour12: false })
+      };
+
+      state.orders.push(newOrder);
+      selectedCardIds.clear();
+      document.getElementById("buyerName").value = "";
+      document.getElementById("buyerContact").value = "";
+
+      renderAll();
+      await saveToCloud();
+
+      const pickedCards = state.cards.filter(c => cardIds.includes(c.id));
+      const total = pickedCards.reduce((sum, c) => sum + (Number(c.price) || 0), 0);
+      document.getElementById("receiptContent").innerHTML = `
+        <p><strong>買家：</strong>${escapeHtml(buyerName)}（${escapeHtml(buyerContact)}）</p>
+        <p><strong>排單卡項：</strong>${pickedCards.map(c => `${escapeHtml(c.code)} ${escapeHtml(c.name)} ($${c.price})`).join("、")}</p>
+        <p><strong>小計金額：</strong>$${total}</p>
+        <p style="font-size:0.85rem; color:#7b6872;">實際得標依各卡排單順位判定。</p>
+      `;
+      document.getElementById("receiptModal").classList.add("open");
+    }
+
+    function closeReceiptModal() {
+      document.getElementById("receiptModal").classList.remove("open");
+    }
+
+    function computeAllocation() {
+      // 每張卡目前第一順位得標（若多人排同一張卡，第 1 位得標，其餘為候補）
+      const cardQueues = {};
+      state.cards.forEach(c => { cardQueues[c.id] = []; });
+
+      state.orders.forEach(order => {
+        order.cardIds.forEach(cid => {
+          if (cardQueues[cid]) {
+            cardQueues[cid].push({
+              orderId: order.id,
+              buyerName: order.buyerName,
+              buyerContact: order.buyerContact,
+              createdAt: order.createdAt
+            });
+          }
+        });
+      });
+
+      const buyerTotals = {};
+      state.cards.forEach(c => {
+        const q = cardQueues[c.id] || [];
+        if (q.length > 0) {
+          const winner = q[0];
+          const key = `${winner.buyerName}__${winner.buyerContact}`;
+          if (!buyerTotals[key]) {
+            buyerTotals[key] = {
+              buyerName: winner.buyerName,
+              buyerContact: winner.buyerContact,
+              wonCards: [],
+              totalAmount: 0
+            };
+          }
+          buyerTotals[key].wonCards.push(`${c.code} ${c.name}`);
+          buyerTotals[key].totalAmount += Number(c.price) || 0;
+        }
+      });
+
+      return { cardQueues, buyerTotals: Object.values(buyerTotals) };
+    }
+
+    function renderSummary() {
+      const { cardQueues, buyerTotals } = computeAllocation();
+
+      document.getElementById("cardQueueContainer").innerHTML = state.cards.map(c => {
+        const q = cardQueues[c.id] || [];
+        const chips = q.length
+          ? q.map((item, idx) => `
+              <span class="queue-chip ${idx === 0 ? "winner" : ""}">
+                #${idx + 1} ${escapeHtml(item.buyerName)}${idx === 0 ? "（得標）" : "（候補）"}
+              </span>
+            `).join("")
+          : `<span class="empty-msg">尚無人排單</span>`;
+        return `
+          <div style="padding:10px 0; border-bottom:1px dashed var(--border);">
+            <strong>${escapeHtml(c.code)}・${escapeHtml(c.name)}</strong>（$${Number(c.price) || 0}）
+            <div class="queue-list">${chips}</div>
+          </div>
+        `;
+      }).join("");
+
+      if (buyerTotals.length === 0) {
+        document.getElementById("buyerSummaryContainer").innerHTML = `<p class="empty-msg">目前尚無得標紀錄。</p>`;
+      } else {
+        document.getElementById("buyerSummaryContainer").innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>買家</th>
+                <th>聯絡方式</th>
+                <th>得標卡片</th>
+                <th>應付金額</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${buyerTotals.map(b => `
+                <tr>
+                  <td><strong>${escapeHtml(b.buyerName)}</strong></td>
+                  <td>${escapeHtml(b.buyerContact)}</td>
+                  <td>${b.wonCards.map(escapeHtml).join("、")}</td>
+                  <td><strong>$${b.totalAmount}</strong></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    function openAdminModal() {
+      if (isAdminLoggedIn) {
+        switchTab("admin");
+        return;
+      }
+      document.getElementById("adminPwdInput").value = "";
+      document.getElementById("adminModal").classList.add("open");
+      setTimeout(() => document.getElementById("adminPwdInput").focus(), 50);
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    function verifyAdminPwd() {
+      const val = document.getElementById("adminPwdInput").value;
+      if (val === ADMIN_PASSWORD) {
+        isAdminLoggedIn = true;
+        document.getElementById("tabAdmin").classList.remove("hidden");
+        closeAdminModal();
+        switchTab("admin");
+      } else {
+        alert("密碼錯誤！");
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      document.getElementById("tabAdmin").classList.add("hidden");
+      switchTab("order");
+    }
+
+    async function cancelOrder(orderId) {
+      const target = state.orders.find(o => o.id === orderId);
+      if (!target) return;
+      const ok = confirm(`確定要取消「${target.buyerName}」這筆排單嗎？取消後會重新計算排單順位與金額。`);
+      if (!ok) return;
+
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      renderAll();
+      await saveToCloud();
+    }
+
+    async function addCardItem() {
+      const code = document.getElementById("newCardCode").value.trim();
+      const name = document.getElementById("newCardName").value.trim();
+      const price = Number(document.getElementById("newCardPrice").value);
+      if (!code || !name || isNaN(price) || price < 0) {
+        return alert("請完整填寫卡號、卡面名稱與有效單價！");
+      }
+      state.cards.push({
+        id: "c_" + Date.now(),
+        code,
+        name,
+        price
+      });
+      document.getElementById("newCardCode").value = "";
+      document.getElementById("newCardName").value = "";
+      document.getElementById("newCardPrice").value = "";
+      renderAll();
+      await saveToCloud();
+    }
+
+    function renderAdminOrders() {
+      const box = document.getElementById("adminOrdersContainer");
+      if (state.orders.length === 0) {
+        box.innerHTML = `<p class="empty-msg">目前沒有任何喊單紀錄。</p>`;
+        return;
+      }
+
+      const cardMap = Object.fromEntries(state.cards.map(c => [c.id, c]));
+      box.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>時間</th>
+              <th>買家</th>
+              <th>聯絡方式</th>
+              <th>排單卡項</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.orders.map(o => {
+              const itemsText = o.cardIds
+                .map(id => cardMap[id] ? `${escapeHtml(cardMap[id].code)} ${escapeHtml(cardMap[id].name)}` : "已移除卡片")
+                .join("、");
+              return `
+                <tr>
+                  <td>${escapeHtml(o.createdAt || "")}</td>
+                  <td><strong>${escapeHtml(o.buyerName)}</strong></td>
+                  <td>${escapeHtml(o.buyerContact)}</td>
+                  <td>${itemsText}</td>
+                  <td>
+                    <button class="btn-danger" onclick="cancelOrder('${o.id}')">取消訂單</button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderAll() {
+      renderCards();
+      renderSummary();
+      if (isAdminLoggedIn) {
+        renderAdminOrders();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    loadLocal();
+    renderAll();
+    refreshFromCloud();
+  </script>
+</body>
+</html>
